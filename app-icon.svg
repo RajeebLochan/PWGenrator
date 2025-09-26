@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="primaryGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#10B981;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#06B6D4;stop-opacity:1" />
+    </linearGradient>
+    <filter id="dropShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#000000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#primaryGradient)"/>
+  
+  <!-- Main Lock Shape -->
+  <g filter="url(#dropShadow)">
+    <!-- Lock Body -->
+    <rect x="312" y="500" width="400" height="320" rx="40" ry="40" fill="url(#accentGradient)"/>
+    
+    <!-- Lock Shackle -->
+    <path d="M 400 500 A 112 112 0 0 1 624 500" 
+          stroke="url(#accentGradient)" 
+          stroke-width="64" 
+          fill="none" 
+          stroke-linecap="round"/>
+    
+    <!-- Keyhole -->
+    <circle cx="512" cy="620" r="32" fill="#FFFFFF" opacity="0.9"/>
+    <rect x="496" y="620" width="32" height="80" rx="16" ry="16" fill="#FFFFFF" opacity="0.9"/>
+    
+    <!-- Security Pattern -->
+    <circle cx="420" cy="720" r="8" fill="#FFFFFF" opacity="0.5"/>
+    <circle cx="460" cy="720" r="8" fill="#FFFFFF" opacity="0.5"/>
+    <circle cx="500" cy="720" r="8" fill="#FFFFFF" opacity="0.5"/>
+    <circle cx="524" cy="720" r="8" fill="#FFFFFF" opacity="0.5"/>
+    <circle cx="564" cy="720" r="8" fill="#FFFFFF" opacity="0.5"/>
+    <circle cx="604" cy="720" r="8" fill="#FFFFFF" opacity="0.5"/>
+  </g>
+  
+  <!-- Subtle highlight -->
+  <ellipse cx="512" cy="300" rx="200" ry="50" fill="#FFFFFF" opacity="0.1"/>
+</svg>
