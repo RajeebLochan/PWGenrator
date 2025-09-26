@@ -13,7 +13,7 @@ A cross-platform password generator application built with React Native and Type
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
+   git clone <https://github.com/RajeebLochan/PWGenerator>
    cd PWGenrator
    ```
 
