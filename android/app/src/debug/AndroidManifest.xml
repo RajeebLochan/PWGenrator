@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug only: needed to load JavaScript from the Metro dev server.
+         Release builds have no network permission; the app never needs one. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

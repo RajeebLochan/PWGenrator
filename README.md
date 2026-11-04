@@ -1,232 +1,101 @@
 # PWGenrator
 
-A cross-platform password generator application built with React Native and TypeScript.
-
-## Application Preview
+A password generator for Android and iOS, built with React Native and TypeScript.
 
 <div align="center">
-  <img src="screenshot.png" alt="PWGenrator App Screenshot" width="300"/>
+  <img src="screenshot.png" alt="PWGenrator screenshot (earlier version)" width="300"/>
 </div>
 
-*Modern, intuitive password generation interface with customizable options*
-
-## Prerequisites
-
-- Node.js (>= 20.0)
-- React Native CLI
-- Android Studio (for Android development)
-- Xcode (for iOS development, macOS only)
-
-## Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/RajeebLochan/PWGenerator.git
-   cd PWGenrator
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **iOS Setup** (macOS only)
-   ```bash
-   cd ios && pod install && cd ..
-   ```
+_The screenshot shows an earlier version of the interface._
 
 ## Features
 
-- **Customizable Length**: Password length from 4 to 64 characters
-- **Character Options**: Toggle lowercase, uppercase, numbers, and special symbols
-- **Modern UI**: Dark theme with intuitive toggle switches
-- **Cross-Platform**: Runs on both Android and iOS
-- **Secure Generation**: Local password generation without network requests
-- **Copy to Clipboard**: One-tap password copying functionality
+- **Secure randomness:** characters are chosen with the operating system's cryptographically secure random number generator (`SecRandomCopyBytes` on iOS, `java.security.SecureRandom` on Android, via [`react-native-get-random-values`](https://github.com/LinusU/react-native-get-random-values)). Selection uses rejection sampling, so every character is equally likely. If secure randomness is unavailable, no password is generated; there is no weaker fallback.
+- **Length from 8 to 64 characters** (default 16), with inline validation.
+- **Character types:** lowercase, uppercase, digits and symbols. Every selected type appears at least once.
+- **Safer copying:**
+  - Android: copied passwords are marked as sensitive, so the Android 13+ clipboard preview hides them. The app clears its own copy when you reset, or when you return after a minute, if nothing newer has been copied.
+  - iOS: copied passwords stay on this device (no Universal Clipboard) and iOS removes them from the clipboard after one minute.
+- **Privacy:** the password is hidden from screenshots, screen recording and the Recents screen on Android, and from the app switcher on iOS.
+- **Local only:** passwords are never stored or sent anywhere. Release builds on Android do not request network access.
+- Light and dark themes, screen-reader labels and announcements.
 
-## Running the Application
+The strength shown ("About N bits") is `length × log2(number of possible characters)`. It assumes the password is used exactly as generated; it is not a "time to crack" estimate.
 
-### Android
+## Requirements
+
+- Node.js **20.19.4** or newer
+- Android: Android Studio, **JDK 17**, Android SDK 36 (min SDK 24)
+- iOS (macOS only): **Xcode 16.1** or newer, Ruby with Bundler (for CocoaPods); minimum iOS 15.1
+
+## Setup
+
 ```bash
-npx react-native run-android
+git clone https://github.com/RajeebLochan/PWGenrator.git
+cd PWGenrator
+npm install
 ```
 
-**Requirements:**
-- Android SDK installed via Android Studio
-- Android device connected via USB or Android emulator running
-- Developer options and USB debugging enabled on physical device
+iOS only:
 
-### iOS
 ```bash
-npx react-native run-ios
+cd ios && bundle install && bundle exec pod install && cd ..
 ```
 
-**Requirements:**
-- macOS operating system
-- Xcode installed from App Store
-- iOS Simulator or physical iOS device connected
-- Valid Apple Developer account (for physical device deployment)
+## Running
 
-## Development Commands
-
-### Metro Bundler
-Start the Metro development server:
 ```bash
-npx react-native start
+npm start            # Metro bundler
+npm run android      # or: npm run ios
 ```
 
-### Clean Build
-Reset Metro cache and clean builds:
+## Checks
+
 ```bash
-npx react-native start --reset-cache
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
 ```
 
-### Platform-Specific Builds
+## Release signing (Android)
 
-**Android Debug Build:**
-```bash
-cd android && ./gradlew assembleDebug
-```
+Release builds are signed only with your own upload key. Without it, `assembleRelease` / `bundleRelease` fail on purpose rather than falling back to the public debug key.
 
-**iOS Debug Build:**
-```bash
-cd ios && xcodebuild -workspace PWGenrator.xcworkspace -scheme PWGenrator build
-```
-
-## Project Structure
-
-```
-PWGenrator/
-├── android/          # Android native code
-├── ios/             # iOS native code
-├── App.tsx          # Main application component
-├── package.json     # Node.js dependencies
-└── README.md        # Project documentation
-```
-
-## Dependencies
-
-**Core Dependencies:**
-- React Native 0.81.4
-- React 19.1.0
-- TypeScript 5.8.3
-
-**Additional Libraries:**
-- @react-native-clipboard/clipboard
-- react-native-safe-area-context
-- yup
-
-## Build Configuration
-
-**Android:**
-- Target SDK: API 34
-- Minimum SDK: API 21
-- Gradle: 8.14.3
-
-**iOS:**
-- Deployment Target: iOS 11.0
-- Xcode: 15.0+
-
-## Troubleshooting
-
-**Common Issues:**
-
-1. **Metro bundler port conflict:**
+1. Create an upload key (keep it out of git):
    ```bash
-   npx react-native start --port 8082
+   keytool -genkeypair -v -storetype PKCS12 -keystore pwgenrator-upload.keystore -alias pwgenrator-upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Add these to `~/.gradle/gradle.properties` (or pass them from CI secrets):
+   ```properties
+   PWG_UPLOAD_STORE_FILE=/absolute/path/to/pwgenrator-upload.keystore
+   PWG_UPLOAD_STORE_PASSWORD=...
+   PWG_UPLOAD_KEY_ALIAS=pwgenrator-upload
+   PWG_UPLOAD_KEY_PASSWORD=...
+   ```
+3. Build:
+   ```bash
+   cd android && ./gradlew bundleRelease   # AAB for Google Play
    ```
 
-2. **Android build failures:**
-   ```bash
-   cd android && ./gradlew clean && cd ..
-   npx react-native run-android
-   ```
+## Project structure
 
-3. **iOS build failures:**
-   ```bash
-   cd ios && rm -rf build && cd ..
-   npx react-native run-ios
-   ```
-
-4. **Clear React Native cache:**
-   ```bash
-   npx react-native start --reset-cache
-   ```
+```
+App.tsx                      Screen layout
+index.js                     Entry point (installs crypto.getRandomValues first)
+src/password/                Pure generation and validation logic (unit tested)
+src/native/secureClipboard.ts  Wrapper for the app's native clipboard module
+src/usePasswordGenerator.ts  Screen state
+src/components/, src/theme.ts
+android/app/src/main/java/com/pwgenrator/clipboard/   Android clipboard module
+ios/PWGSecureClipboard/      iOS clipboard module (local CocoaPod)
+__tests__/                   Jest tests
+```
 
 ## Distribution
 
-### Android APK Generation
-
-**Debug APK:**
-```bash
-cd android
-./gradlew assembleDebug
-```
-Output: `android/app/build/outputs/apk/debug/app-debug.apk`
-
-**Release APK:**
-```bash
-cd android
-./gradlew assembleRelease
-```
-Output: `android/app/build/outputs/apk/release/app-release.apk`
-
-**Android App Bundle (AAB):**
-```bash
-cd android
-./gradlew bundleRelease
-```
-Output: `android/app/build/outputs/bundle/release/app-release.aab`
-
-### iOS Distribution
-
-**Archive Build:**
-```bash
-cd ios
-xcodebuild -workspace PWGenrator.xcworkspace -scheme PWGenrator archive
-```
-
-**Export IPA:**
-Use Xcode Organizer or command line tools to export signed IPA files.
-
-## Download Links
-
-### Direct Download
-
-**Android APK:**
-- [Download Latest Release](https://github.com/RajeebLochan/PWGenerator/releases/latest/download/PWGenrator.apk)
-- [All Releases](https://github.com/RajeebLochan/PWGenerator/releases)
-
-**iOS:**
-- Available through TestFlight (beta testing)
-- App Store (pending review)
-
-### Installation Instructions
-
-**Android APK Installation:**
-1. Download APK file to Android device
-2. Enable "Install from Unknown Sources" in device settings
-3. Open downloaded APK file and install
-4. Grant necessary permissions when prompted
-
-**iOS TestFlight:**
-1. Install TestFlight app from App Store
-2. Use provided TestFlight link to join beta
-3. Install PWGenrator through TestFlight
-
-### Repository Distribution
-
-**Clone and Build:**
-```bash
-git clone https://github.com/RajeebLochan/PWGenerator.git
-cd PWGenrator
-npm install
-npx react-native run-android  # or run-ios
-```
-
+There are no published builds yet. Build from source as described above.
 
 ## License
 
-This project is licensed under the MIT License.
-
-#   P W G e n r a t o r
+[MIT](LICENSE)

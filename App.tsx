@@ -1,268 +1,209 @@
 /**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
  * @format
  */
 
-import { useState } from 'react';
 import {
+  Platform,
+  ScrollView,
   StatusBar,
   StyleSheet,
-  useColorScheme,
-  View,
   Text,
   TextInput,
-  TouchableOpacity,
-  Switch,
-  ScrollView,
-  ToastAndroid,
-  Platform,
-  Alert,
+  View,
+  useColorScheme,
 } from 'react-native';
-import Clipboard from '@react-native-clipboard/clipboard';
 import {
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import * as yup from 'yup';
+import { ActionButton } from './src/components/ActionButton';
+import { OptionSwitch } from './src/components/OptionSwitch';
+import {
+  CHARACTER_SETS,
+  CHARSET_LABELS,
+  LENGTH_MAX,
+  LENGTH_MIN,
+  LENGTH_RECOMMENDED,
+} from './src/password/charsets';
+import { useTheme } from './src/theme';
+import { usePasswordGenerator } from './src/usePasswordGenerator';
 
-const PasswordSchema = yup.object().shape({
-  passwordLength: yup
-    .number()
-    .min(4, 'Password must be at least 4 characters')
-    .max(20, 'Password cannot be more than 20 characters')
-    .required('Password length is required'),
-});
+const GUTTER = 20;
 
 function PasswordGenerator() {
+  const theme = useTheme();
   const isDarkMode = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
-  const [password, setPassword] = useState('');
-  const [isPassGenerated, setIsPassGenerated] = useState(false);
-  const [lowercase, setLowercase] = useState(true);
-  const [uppercase, setUppercase] = useState(true);
-  const [numbers, setNumbers] = useState(true);
-  const [symbols, setSymbols] = useState(true);
-  const [passwordLength, setPasswordLength] = useState('12');
+  const pg = usePasswordGenerator();
 
-  const generatedPasswordString = (length: number, hasLower: boolean, hasUpper: boolean, hasNumber: boolean, hasSymbol: boolean) => {
-    const lower = 'abcdefghijklmnopqrstuvwxyz';
-    const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const number = '0123456789';
-    const symbol = '!@#$%^&*()_+~`|}{[]:;?><,./-=';
+  const lengthValue = Number(pg.lengthText.trim());
+  const showShortHint = !pg.lengthError && lengthValue < LENGTH_RECOMMENDED;
 
-    let characterList = '';
-    if (hasLower) {
-      characterList += lower;
-    }
-    if (hasUpper) {
-      characterList += upper;
-    }
-    if (hasNumber) {
-      characterList += number;
-    }
-    if (hasSymbol) {
-      characterList += symbol;
-    }
-
-    let password = '';
-    const characterListLength = characterList.length;
-
-    for (let i = 0; i < length; i++) {
-      const characterIndex = Math.floor(Math.random() * characterListLength);
-      password += characterList.charAt(characterIndex);
-    }
-    return password;
-  }
-
-  const createPassword = () => {
-    const length = parseInt(passwordLength);
-    if (length > 20) {
-      showAlert('Password length cannot be more than 20 characters');
-      return;
-    }
-    if (length < 4) {
-      showAlert('Password must be at least 4 characters');
-      return;
-    }
-    if (!lowercase && !uppercase && !numbers && !symbols) {
-      showAlert('Please select at least one character type');
-      return;
-    }
-    const pass = generatedPasswordString(length, lowercase, uppercase, numbers, symbols);
-    setPassword(pass);
-    setIsPassGenerated(true);
-  }
-
-  const resetPassword = () => {
-    setPassword('');
-    setIsPassGenerated(false);
-    setLowercase(true);
-    setUppercase(true);
-    setNumbers(true);
-    setSymbols(true);
-    setPasswordLength('12');
-  }
-
-  const copyToClipboard = () => {
-    if (password) {
-      Clipboard.setString(password);
-      if (Platform.OS === 'android') {
-        ToastAndroid.show('Password copied to clipboard!', ToastAndroid.SHORT);
-      } else {
-        showAlert('Password copied to clipboard!');
-      }
-    }
-  }
-
-  const showAlert = (message: string) => {
-    if (Platform.OS === 'ios') {
-      Alert.alert('Password Generator', message);
-    } else {
-      Alert.alert('Password Generator', message);
-    }
+  const passwordShown = pg.password !== null && !pg.isBackgrounded;
+  let display: string;
+  if (pg.password === null) {
+    display = 'Press "Generate" to create a password';
+  } else if (pg.isBackgrounded) {
+    display = '••••••••';
+  } else {
+    display = pg.password;
   }
 
   return (
     <>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <ScrollView 
-        contentContainerStyle={{
-          ...styles.container,
-          paddingTop: insets.top,
-          paddingBottom: insets.bottom,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        }}
-        style={{
-          backgroundColor: isDarkMode ? '#000' : '#F5F5F5',
-        }}
+      <ScrollView
+        style={{ backgroundColor: theme.background }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.container,
+          {
+            paddingTop: GUTTER + insets.top,
+            paddingBottom: GUTTER + insets.bottom,
+            paddingLeft: GUTTER + insets.left,
+            paddingRight: GUTTER + insets.right,
+          },
+        ]}
       >
-        <Text style={[
-          styles.heading, 
-          { color: isDarkMode ? '#FFF' : '#000' }
-        ]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.heading, { color: theme.onSurface }]}
+        >
           Password Generator
         </Text>
-        
-        {/* Password Display Section */}
-        <View style={styles.passwordContainer}>
-          <Text style={[
-            styles.passwordDisplay, 
-            { color: isDarkMode ? '#FFF' : '#000' }
-          ]}>
-            {isPassGenerated ? password : 'Press "Generate" to create a password'}
+
+        <View
+          testID="password-card"
+          style={[styles.card, { backgroundColor: theme.surface }]}
+        >
+          <Text
+            testID="password-text"
+            selectable={passwordShown}
+            accessibilityLabel={
+              passwordShown ? undefined : 'No password generated yet'
+            }
+            style={[
+              passwordShown ? styles.password : styles.placeholder,
+              { color: passwordShown ? theme.onSurface : theme.muted },
+            ]}
+          >
+            {display}
           </Text>
-          {isPassGenerated && (
-            <TouchableOpacity 
-              style={styles.copyButton}
-              onPress={copyToClipboard}
+          {pg.isStale && (
+            <Text style={[styles.note, { color: theme.error }]}>
+              Settings changed. Generate again to apply them.
+            </Text>
+          )}
+          {pg.errorMessage && (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[styles.note, { color: theme.error }]}
             >
-              <Text style={styles.copyButtonText}>Copy</Text>
-            </TouchableOpacity>
+              {pg.errorMessage}
+            </Text>
+          )}
+          {pg.entropyBits !== null && !pg.setsError && (
+            <Text style={[styles.note, { color: theme.muted }]}>
+              About {Math.floor(pg.entropyBits)} bits if chosen at random with
+              these settings.
+            </Text>
           )}
         </View>
 
-        {/* Password Length Input */}
-        <View style={styles.inputWrapper}>
-          <Text style={[
-            styles.inputLabel, 
-            { color: isDarkMode ? '#FFF' : '#000' }
-          ]}>
-            Password Length:
-          </Text>
-          <TextInput
-            style={[
-              styles.input,
-              { color: isDarkMode ? '#FFF' : '#000', borderColor: isDarkMode ? '#FFF' : '#000' }
-            ]}
-            value={passwordLength}
-            onChangeText={setPasswordLength}
-            keyboardType="numeric"
-            placeholder="Ex: 12"
-            placeholderTextColor={isDarkMode ? '#CCC' : '#777'}
+        <View style={styles.actions}>
+          <ActionButton
+            label="Generate"
+            onPress={pg.generate}
+            disabled={!pg.canGenerate}
+            backgroundColor={theme.primary}
+            color={theme.onPrimary}
+          />
+          <ActionButton
+            label="Copy"
+            onPress={pg.copy}
+            disabled={pg.password === null || pg.isStale}
+            backgroundColor={theme.secondary}
+            color={theme.onSecondary}
+            accessibilityHint="Copies the password to the clipboard"
           />
         </View>
+        {pg.statusMessage !== '' && (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[styles.status, { color: theme.onSurface }]}
+          >
+            {pg.statusMessage}
+          </Text>
+        )}
 
-        {/* Character Type Toggles */}
-        <View style={styles.optionsContainer}>
-          <View style={styles.optionRow}>
-            <Text style={[
-              styles.optionLabel, 
-              { color: isDarkMode ? '#FFF' : '#000' }
-            ]}>
-              Include Lowercase Letters
+        <View style={styles.section}>
+          <Text
+            nativeID="lengthLabel"
+            style={[styles.label, { color: theme.onSurface }]}
+          >
+            Length ({LENGTH_MIN}–{LENGTH_MAX})
+          </Text>
+          <TextInput
+            accessibilityLabel="Password length"
+            accessibilityHint={`Between ${LENGTH_MIN} and ${LENGTH_MAX} characters`}
+            accessibilityLabelledBy="lengthLabel"
+            value={pg.lengthText}
+            onChangeText={pg.setLengthText}
+            keyboardType="number-pad"
+            returnKeyType="done"
+            maxLength={3}
+            style={[
+              styles.input,
+              {
+                color: theme.onSurface,
+                borderColor: pg.lengthError ? theme.error : theme.border,
+                backgroundColor: theme.surface,
+              },
+            ]}
+          />
+          {pg.lengthError && (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[styles.note, { color: theme.error }]}
+            >
+              {pg.lengthError}
             </Text>
-            <Switch 
-              value={lowercase}
-              onValueChange={setLowercase}
-              trackColor={{ false: '#767577', true: '#81b0ff' }}
-              thumbColor={lowercase ? '#f5dd4b' : '#f4f3f4'}
-            />
-          </View>
-
-          <View style={styles.optionRow}>
-            <Text style={[
-              styles.optionLabel, 
-              { color: isDarkMode ? '#FFF' : '#000' }
-            ]}>
-              Include Uppercase Letters
+          )}
+          {showShortHint && (
+            <Text style={[styles.note, { color: theme.muted }]}>
+              {LENGTH_RECOMMENDED} or more characters is recommended.
             </Text>
-            <Switch 
-              value={uppercase}
-              onValueChange={setUppercase}
-              trackColor={{ false: '#767577', true: '#81b0ff' }}
-              thumbColor={uppercase ? '#f5dd4b' : '#f4f3f4'}
-            />
-          </View>
-
-          <View style={styles.optionRow}>
-            <Text style={[
-              styles.optionLabel, 
-              { color: isDarkMode ? '#FFF' : '#000' }
-            ]}>
-              Include Numbers
-            </Text>
-            <Switch 
-              value={numbers}
-              onValueChange={setNumbers}
-              trackColor={{ false: '#767577', true: '#81b0ff' }}
-              thumbColor={numbers ? '#f5dd4b' : '#f4f3f4'}
-            />
-          </View>
-
-          <View style={styles.optionRow}>
-            <Text style={[
-              styles.optionLabel, 
-              { color: isDarkMode ? '#FFF' : '#000' }
-            ]}>
-              Include Special Symbols
-            </Text>
-            <Switch 
-              value={symbols}
-              onValueChange={setSymbols}
-              trackColor={{ false: '#767577', true: '#81b0ff' }}
-              thumbColor={symbols ? '#f5dd4b' : '#f4f3f4'}
-            />
-          </View>
+          )}
         </View>
 
-        {/* Action Buttons */}
-        <View style={styles.buttonContainer}>
-          <TouchableOpacity
-            style={[styles.button, styles.generateButton]}
-            onPress={createPassword}
+        <View style={styles.section}>
+          {CHARACTER_SETS.map(set => (
+            <OptionSwitch
+              key={set}
+              label={CHARSET_LABELS[set]}
+              value={pg.sets[set]}
+              onValueChange={v => pg.toggleSet(set, v)}
+              theme={theme}
+            />
+          ))}
+          <Text
+            style={[
+              styles.note,
+              { color: pg.setsError ? theme.error : theme.muted },
+            ]}
           >
-            <Text style={styles.buttonText}>Generate Password</Text>
-          </TouchableOpacity>
+            {pg.setsError ?? 'Each selected type appears at least once.'}
+          </Text>
+        </View>
 
-          <TouchableOpacity
-            style={[styles.button, styles.resetButton]}
-            onPress={resetPassword}
-          >
-            <Text style={styles.buttonText}>Reset</Text>
-          </TouchableOpacity>
+        <View style={styles.actions}>
+          <ActionButton
+            label="Reset settings"
+            onPress={pg.reset}
+            backgroundColor={theme.secondary}
+            color={theme.onSecondary}
+            accessibilityHint="Restores default settings and clears the password"
+          />
         </View>
       </ScrollView>
     </>
@@ -273,8 +214,6 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
   },
   heading: {
     fontSize: 24,
@@ -282,90 +221,49 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     textAlign: 'center',
   },
-  passwordContainer: {
-    width: '100%',
-    backgroundColor: '#000000ff',
-    padding: 15,
+  card: {
     borderRadius: 10,
-    marginBottom: 20,
-    position: 'relative',
+    padding: 16,
+    marginBottom: 12,
   },
-  passwordDisplay: {
+  password: {
+    fontSize: 18,
+    letterSpacing: 1,
+    textAlign: 'center',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  placeholder: {
     fontSize: 16,
     textAlign: 'center',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    paddingVertical: 10,
-    paddingHorizontal: 5,
   },
-  copyButton: {
-    position: 'absolute',
-    right: 10,
-    top: 10,
-    backgroundColor: '#007BFF',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 5,
+  note: {
+    fontSize: 14,
+    marginTop: 8,
   },
-  copyButtonText: {
-    color: '#FFF',
-    fontSize: 12,
-    fontWeight: 'bold',
+  status: {
+    fontSize: 14,
+    marginTop: 8,
+    textAlign: 'center',
   },
-  inputWrapper: {
+  actions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 20,
-    width: '100%',
+    gap: 12,
+    marginTop: 4,
   },
-  inputLabel: {
-    flex: 1,
+  section: {
+    marginTop: 20,
+  },
+  label: {
     fontSize: 16,
+    marginBottom: 8,
   },
   input: {
-    flex: 1,
     borderWidth: 1,
-    borderRadius: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 16,
-  },
-  optionsContainer: {
-    width: '100%',
-    marginBottom: 20,
-  },
-  optionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    borderRadius: 6,
+    paddingHorizontal: 12,
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#DDDDDD',
-  },
-  optionLabel: {
     fontSize: 16,
-  },
-  buttonContainer: {
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  button: {
-    flex: 1,
-    paddingVertical: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginHorizontal: 5,
-  },
-  generateButton: {
-    backgroundColor: '#28A745',
-  },
-  resetButton: {
-    backgroundColor: '#DC3545',
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+    minHeight: 48,
   },
 });
 
